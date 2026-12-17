@@ -85,6 +85,8 @@ xcodebuild test -project Utilities.xcodeproj -scheme Utilities
 swift test --package-path Packages/UtilitiesCore
 ```
 
+Dependency versions are pinned in `Utilities.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, and CI builds only those versions. To update them, choose File > Packages > Update to Latest Package Versions in Xcode, then commit the changed file.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.

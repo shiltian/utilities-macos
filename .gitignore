@@ -38,7 +38,8 @@ IDEWorkspaceChecks.plist
 # Swift Package Manager
 .build/
 .swiftpm/
-Package.resolved
+# The app pins dependency versions in Utilities.xcodeproj; the core package resolves on its own.
+Packages/UtilitiesCore/Package.resolved
 
 # Local code signing settings (see Configs/Signing.xcconfig)
 Configs/Signing.local.xcconfig
