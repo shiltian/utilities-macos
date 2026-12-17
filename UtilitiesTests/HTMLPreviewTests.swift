@@ -51,6 +51,55 @@ struct HTMLPreviewTests {
 
     // MARK: - Showing Documents
 
+    @Test(arguments: [MarkdownOutputMode.preview, .outlookPreview])
+    func keepsTheScrollPositionWhileTheMarkdownChanges(mode: MarkdownOutputMode) async throws {
+        let markdown = (1...200).map { "Paragraph \($0)" }.joined(separator: "\n\n")
+        await page.show(mode.render(markdown))
+        #expect(try await evaluate("window.scrollTo(0, 400); window.marker = true; return window.scrollY") as? Double == 400)
+
+        await page.show(mode.render(markdown + "\n\nThe end"))
+
+        #expect(try await evaluate("return document.body.textContent.includes('The end')") as? Bool == true)
+        #expect(try await evaluate("return window.marker === true") as? Bool == true, "The page reloaded")
+        #expect(try await evaluate("return window.scrollY") as? Double == 400)
+    }
+
+    @Test func reloadsWhenTheStylesChange() async throws {
+        await page.show(MarkdownOutputMode.preview.render("Some text"))
+        _ = try await evaluate("window.marker = true; return true")
+
+        await page.show(MarkdownOutputMode.outlookPreview.render("Some text"))
+
+        #expect(try await evaluate("return window.marker === undefined") as? Bool == true, "The page didn't reload")
+        #expect(try await evaluate("return document.body.textContent.includes('Some text')") as? Bool == true)
+    }
+
+    @Test func showsTheNewestDocumentWhenItArrivesDuringALoad() async throws {
+        await page.show(MarkdownOutputMode.preview.render("First"))
+        page.webPage.load(html: MarkdownOutputMode.outlookPreview.render("Second"))
+
+        await page.show(MarkdownOutputMode.preview.render("Third"))
+
+        while page.webPage.isLoading {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(try await evaluate("return document.body.textContent.trim()") as? String == "Third")
+    }
+
+    @Test func showsTheNewestDocumentWhenAnOlderOneIsCancelled() async throws {
+        await page.show(MarkdownOutputMode.preview.render("First"))
+        let older = Task { await page.show(MarkdownOutputMode.outlookPreview.render("Second")) }
+        older.cancel()
+
+        await page.show(MarkdownOutputMode.preview.render("Third"))
+        await older.value
+
+        while page.webPage.isLoading {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(try await evaluate("return document.body.textContent.trim()") as? String == "Third")
+    }
+
     @Test func finishesLoadingWhenShowingIsCancelled() async throws {
         await page.show(MarkdownOutputMode.preview.render("First"))
         while page.webPage.isLoading {

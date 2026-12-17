@@ -5,7 +5,9 @@ import WebKit
 /// Shows an HTML document over the pane's background.
 ///
 /// The document can't run its scripts or fetch resources such as remote images, so showing
-/// untrusted HTML doesn't reach the network. Links open in the default browser or mail app.
+/// untrusted HTML doesn't reach the network. Links open in the default browser or mail app. A
+/// document that differs from the shown one only in its body content replaces just that content,
+/// so the scroll position stays put while the document is edited.
 struct HTMLPreview: View {
     /// The document to show, or nil to keep showing the current one, as while the next renders
     let html: String?
@@ -37,8 +39,19 @@ final class HTMLPreviewPage {
         return WebPage(configuration: configuration, navigationDecider: NavigationDecider())
     }()
 
-    /// Shows a document
+    /// Shows a document, replacing only the body content when nothing else differs
     func show(_ html: String) async {
+        if !webPage.isLoading,
+           let replaced = try? await webPage.callJavaScript(
+               Self.replaceBodyContent,
+               arguments: ["html": html],
+               contentWorld: .defaultClient
+           ),
+           replaced as? Bool == true {
+            return
+        }
+        // A newer document replaced this one while the page compared them.
+        guard !Task.isCancelled else { return }
         // Cancelling the task that waits for a navigation's events leaves the navigation stuck
         // loading, so wait for them in a task of its own.
         await Task {
@@ -49,6 +62,16 @@ final class HTMLPreviewPage {
             }
         }.value
     }
+
+    private static let replaceBodyContent = """
+        const next = new DOMParser().parseFromString(html, "text/html");
+        const shell = (page) => page.head.outerHTML + page.body.cloneNode(false).outerHTML;
+        if (shell(document) !== shell(next)) {
+            return false;
+        }
+        document.body.innerHTML = next.body.innerHTML;
+        return true;
+        """
 
     // MARK: - Navigation
 
