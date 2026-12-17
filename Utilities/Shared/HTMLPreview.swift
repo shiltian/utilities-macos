@@ -1,9 +1,11 @@
+import AppKit
 import SwiftUI
 import WebKit
 
 /// Shows an HTML document over the pane's background.
 ///
-/// The document can't run its scripts or fetch resources such as remote images.
+/// The document can't run its scripts or fetch resources such as remote images, so showing
+/// untrusted HTML doesn't reach the network. Links open in the default browser or mail app.
 struct HTMLPreview: View {
     /// The document to show, or nil to keep showing the current one, as while the next renders
     let html: String?
@@ -13,6 +15,8 @@ struct HTMLPreview: View {
     var body: some View {
         WebView(page.webPage)
             .webViewContentBackground(.hidden)
+            .webViewBackForwardNavigationGestures(.disabled)
+            .webViewLinkPreviews(.disabled)
             .task(id: html) {
                 if let html {
                     await page.show(html)
@@ -30,7 +34,7 @@ final class HTMLPreviewPage {
         var configuration = WebPage.Configuration()
         configuration.loadsSubresources = false
         configuration.defaultNavigationPreferences.allowsContentJavaScript = false
-        return WebPage(configuration: configuration)
+        return WebPage(configuration: configuration, navigationDecider: NavigationDecider())
     }()
 
     /// Shows a document
@@ -44,5 +48,49 @@ final class HTMLPreviewPage {
                 // A newer document interrupted this one.
             }
         }.value
+    }
+
+    // MARK: - Navigation
+
+    /// What the preview does with a navigation
+    enum Navigation: Equatable {
+        /// Load it: the shown document itself, or a link to a place within it
+        case allow
+        /// Open it in the default browser or mail app instead
+        case openExternally(URL)
+        /// Ignore it, as for redirects, form submissions, and links to files or scripts
+        case cancel
+    }
+
+    /// Decides what to do with a navigation, such as a click on a link
+    nonisolated static func navigation(to url: URL?, type: WKNavigationType) -> Navigation {
+        guard let url else { return .cancel }
+        switch (type, url.scheme?.lowercased()) {
+        case (.other, "about") where url.absoluteString == "about:blank":
+            return .allow
+        case (.linkActivated, "about") where url.absoluteString.hasPrefix("about:blank#"):
+            return .allow
+        case (.linkActivated, "http"), (.linkActivated, "https"), (.linkActivated, "mailto"):
+            return .openExternally(url)
+        default:
+            return .cancel
+        }
+    }
+
+    private struct NavigationDecider: WebPage.NavigationDeciding {
+        func decidePolicy(
+            for action: WebPage.NavigationAction,
+            preferences: inout WebPage.NavigationPreferences
+        ) async -> WKNavigationActionPolicy {
+            switch HTMLPreviewPage.navigation(to: action.request.url, type: action.navigationType) {
+            case .allow:
+                return .allow
+            case .openExternally(let url):
+                NSWorkspace.shared.open(url)
+                return .cancel
+            case .cancel:
+                return .cancel
+            }
+        }
     }
 }

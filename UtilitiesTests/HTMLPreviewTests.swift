@@ -24,6 +24,31 @@ struct HTMLPreviewTests {
         try await (webPage ?? page.webPage).callJavaScript(script, contentWorld: .defaultClient)
     }
 
+    // MARK: - Navigation
+
+    @Test func loadsTheDocument() {
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "about:blank"), type: .other) == .allow)
+    }
+
+    @Test func followsLinksWithinTheDocument() {
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "about:blank#fn-1"), type: .linkActivated) == .allow)
+    }
+
+    @Test(arguments: ["https://apple.com", "http://example.com/a?b#c", "mailto:someone@example.com"])
+    func opensWebAndMailLinksExternally(link: String) throws {
+        let url = try #require(URL(string: link))
+        #expect(HTMLPreviewPage.navigation(to: url, type: .linkActivated) == .openExternally(url))
+    }
+
+    @Test func ignoresOtherNavigations() {
+        // A <meta> refresh, a form submission, and links to scripts, files, and the blank page
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "https://example.com"), type: .other) == .cancel)
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "https://example.com"), type: .formSubmitted) == .cancel)
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "javascript:alert(1)"), type: .linkActivated) == .cancel)
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "file:///etc/hosts"), type: .linkActivated) == .cancel)
+        #expect(HTMLPreviewPage.navigation(to: URL(string: "about:blank"), type: .linkActivated) == .cancel)
+    }
+
     // MARK: - Showing Documents
 
     @Test func finishesLoadingWhenShowingIsCancelled() async throws {
