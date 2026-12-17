@@ -28,6 +28,13 @@ open Utilities.xcodeproj
 
 Then build and run (⌘R). Xcode fetches the Swift package dependencies the first time.
 
+Builds are signed to run locally, so you don't need an Apple Developer account. To sign with your own team instead, create `Configs/Signing.local.xcconfig`, which Git ignores:
+
+```
+DEVELOPMENT_TEAM = <your team ID>
+CODE_SIGN_IDENTITY = Apple Development
+```
+
 ## Development
 
 The conversion logic lives in a local Swift package, `Packages/UtilitiesCore`, which has no UI code and builds and tests on its own. The app target holds the SwiftUI and AppKit code.

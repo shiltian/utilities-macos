@@ -40,6 +40,9 @@ IDEWorkspaceChecks.plist
 .swiftpm/
 Package.resolved
 
+# Local code signing settings (see Configs/Signing.xcconfig)
+Configs/Signing.local.xcconfig
+
 # CocoaPods (if used)
 Pods/
 Podfile.lock
