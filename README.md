@@ -11,7 +11,7 @@ A native macOS app for small developer tools, built with SwiftUI.
 - **Normalize Text**: replaces smart quotes, dashes, ellipses, and special spaces with ASCII, and removes invisible characters.
 - **LLVM MC and SP3 Converter**: converts AMDGPU instruction encodings between LLVM MC byte lists and SP3 dwords. It's hidden at first; show it in Settings.
 
-Settings shows, hides, and reorders the tools in the sidebar.
+Switch tools in the sidebar or from the Tools menu, where ⌘1 to ⌘9 open the first nine. Settings shows, hides, and reorders tools.
 
 ## Requirements
 

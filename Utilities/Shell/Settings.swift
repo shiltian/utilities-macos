@@ -17,7 +17,7 @@ final class AppSettings {
 
     // MARK: - Tools
 
-    /// Which tools the sidebar lists, and in what order
+    /// Which tools the sidebar and Tools menu list, and in what order
     var toolLayout: ToolLayout {
         didSet { saveToolLayout() }
     }

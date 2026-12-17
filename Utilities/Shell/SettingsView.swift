@@ -16,7 +16,7 @@ struct SettingsView: View {
 
 // MARK: - Tools Settings Tab
 
-/// Shows, hides, and reorders the tools in the sidebar
+/// Shows, hides, and reorders the tools in the sidebar and Tools menu
 struct ToolsSettingsTab: View {
     @Bindable var settings: AppSettings
 
@@ -47,7 +47,7 @@ struct ToolsSettingsTab: View {
             .frame(height: 180)
 
             HStack(alignment: .firstTextBaseline) {
-                Text("Drag tools to change their order in the sidebar.")
+                Text("Drag tools to change their order. The first nine open with ⌘1 to ⌘9.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Spacer()

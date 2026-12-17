@@ -13,6 +13,7 @@ struct UtilitiesApp: App {
         .commands {
             SidebarCommands()
             TextEditingCommands()
+            ToolsCommands(settings: .shared)
 
             // Replace the default About menu item
             CommandGroup(replacing: .appInfo) {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Which tools the sidebar lists, and in what order
+/// Which tools the sidebar and Tools menu list, and in what order
 struct ToolLayout: Codable, Equatable {
     /// Tool IDs in the order they were arranged. Tools missing from it, such as ones added in an
     /// update, follow in registry order.

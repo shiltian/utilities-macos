@@ -12,6 +12,7 @@ struct ContentView: View {
             ToolDetailView(toolID: selectedToolID, models: models)
         }
         .navigationSplitViewStyle(.balanced)
+        .focusedSceneValue(\.selectedToolID, $selectedToolID)
     }
 }
 
