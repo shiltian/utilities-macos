@@ -54,7 +54,8 @@ struct TextTransformModelTests {
     }
 
     @Test func buttonsDontWaitForTypingToPause() async {
-        let model = TextTransformModel<NormalizeTextTool>(debounce: .seconds(5))
+        // Far apart, so tests that keep the main actor busy can't make the conversion look late.
+        let model = TextTransformModel<NormalizeTextTool>(debounce: .seconds(30))
         model.input = "typed"
         let typing = model.pendingConversion
 
@@ -63,7 +64,7 @@ struct TextTransformModelTests {
 
         let start = ContinuousClock.now
         await model.pendingConversion?.value
-        #expect(ContinuousClock.now - start < .seconds(1))
+        #expect(ContinuousClock.now - start < .seconds(10))
         #expect(model.output.hasPrefix("\"Smart quotes\""))
     }
 }
