@@ -22,27 +22,53 @@ public enum TextWrapConverter {
             .joined(separator: "\n")
     }
 
-    /// Unwraps text by joining consecutive non-blank lines within each paragraph.
+    /// Unwraps text by joining the hard-wrapped lines of each paragraph with single spaces.
     ///
-    /// Paragraphs are delimited by one or more blank lines. Within a paragraph,
-    /// hard line breaks are replaced by a single space.
+    /// Paragraphs end at blank lines. List items, headings, table rows, thematic breaks, and
+    /// fenced code blocks keep their own lines, and consecutive block-quote lines are joined
+    /// under a single quote marker.
     public static func unwrap(_ text: String) -> String {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         var result: [String] = []
-        var paragraph: [String] = []
+        var paragraph: [Substring] = []
+        var paragraphQuoteDepth = 0
+        var openFence: Fence?
 
         func flushParagraph() {
-            if !paragraph.isEmpty {
-                result.append(paragraph.joined(separator: " "))
-                paragraph.removeAll()
-            }
+            guard let first = paragraph.first else { return }
+            let contents = paragraph.map { $0[linePrefix(of: $0).endIndex...].trimmingCharacters(in: .whitespaces) }
+            result.append(String(linePrefix(of: first)) + contents.joined(separator: " "))
+            paragraph.removeAll()
         }
 
-        for line in lines {
-            if line.allSatisfy(\.isWhitespace) {
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            let prefix = linePrefix(of: line)
+            let content = line[prefix.endIndex...].trimmingCharacters(in: .whitespaces)
+
+            if let fence = openFence {
+                result.append(String(line))
+                if Fence(content)?.closes(fence) == true {
+                    openFence = nil
+                }
+                continue
+            }
+
+            let quoteDepth = prefix.filter { $0 == ">" }.count
+            if quoteDepth != paragraphQuoteDepth {
                 flushParagraph()
-                result.append(line)
+                paragraphQuoteDepth = quoteDepth
+            }
+
+            if let fence = Fence(content) {
+                flushParagraph()
+                result.append(String(line))
+                openFence = fence
+            } else if content.isEmpty || isStandaloneLine(content) {
+                flushParagraph()
+                result.append(String(line))
             } else {
+                if isListItem(content) {
+                    flushParagraph()
+                }
                 paragraph.append(line)
             }
         }
@@ -123,6 +149,61 @@ public enum TextWrapConverter {
             return 2
         default:
             return 1
+        }
+    }
+
+    // MARK: - Unwrapping
+
+    /// The leading indentation and block-quote markers of a line.
+    private static func linePrefix(of line: Substring) -> Substring {
+        line.prefix { $0 == " " || $0 == "\t" || $0 == ">" }
+    }
+
+    /// ATX headings, table rows, and thematic breaks or setext underlines.
+    private static func isStandaloneLine(_ content: String) -> Bool {
+        if content.hasPrefix("|") {
+            return true
+        }
+        let hashes = content.prefix { $0 == "#" }.count
+        if (1...6).contains(hashes), content.dropFirst(hashes).first?.isWhitespace ?? true {
+            return true
+        }
+        let marks = content.filter { !$0.isWhitespace }
+        if marks.count >= 3, let mark = marks.first, "-*_=".contains(mark), marks.allSatisfy({ $0 == mark }) {
+            return true
+        }
+        return false
+    }
+
+    private static func isListItem(_ content: String) -> Bool {
+        if let bullet = content.first, "-*+".contains(bullet) {
+            return content.dropFirst().first?.isWhitespace ?? true
+        }
+        // At most three digits, so a wrapped line that starts with a year isn't taken for a list item.
+        let digits = content.prefix { $0.isASCII && $0.isNumber }
+        guard (1...3).contains(digits.count) else { return false }
+        let rest = content.dropFirst(digits.count)
+        guard let delimiter = rest.first, delimiter == "." || delimiter == ")" else { return false }
+        return rest.dropFirst().first?.isWhitespace ?? true
+    }
+
+    private struct Fence {
+        let marker: Character
+        let length: Int
+        let hasInfoString: Bool
+
+        init?(_ content: String) {
+            guard let marker = content.first, marker == "`" || marker == "~" else { return nil }
+            let length = content.prefix { $0 == marker }.count
+            let info = content.dropFirst(length)
+            guard length >= 3, !(marker == "`" && info.contains("`")) else { return nil }
+            self.marker = marker
+            self.length = length
+            hasInfoString = info.contains { !$0.isWhitespace }
+        }
+
+        func closes(_ opening: Fence) -> Bool {
+            marker == opening.marker && length >= opening.length && !hasInfoString
         }
     }
 }

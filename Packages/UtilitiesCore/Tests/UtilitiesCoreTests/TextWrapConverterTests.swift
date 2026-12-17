@@ -3,6 +3,64 @@ import UtilitiesCore
 
 struct TextWrapConverterTests {
 
+    // MARK: - Unwrap
+
+    @Test func unwrapSplitsWindowsLineEndings() {
+        #expect(TextWrapConverter.unwrap("line one\r\nline two") == "line one line two")
+    }
+
+    @Test func unwrapTrimsWhitespaceAroundJoins() {
+        #expect(TextWrapConverter.unwrap("hello \nworld") == "hello world")
+        #expect(TextWrapConverter.unwrap("A paragraph that\n    continues here.") == "A paragraph that continues here.")
+    }
+
+    @Test func unwrapKeepsFirstLineIndentation() {
+        #expect(TextWrapConverter.unwrap("  Indented first\nline") == "  Indented first line")
+    }
+
+    @Test func unwrapKeepsListItemsSeparate() {
+        let text = "- item one\n- item two\n  continued\n* three\n+ four"
+        #expect(TextWrapConverter.unwrap(text) == "- item one\n- item two continued\n* three\n+ four")
+    }
+
+    @Test func unwrapKeepsOrderedListItemsSeparate() {
+        let text = "1. one\n2) two\nwrapped\n2024. is a year, not a list item"
+        #expect(TextWrapConverter.unwrap(text) == "1. one\n2) two wrapped 2024. is a year, not a list item")
+    }
+
+    @Test func unwrapPreservesFencedCode() {
+        let text = "Intro\n```swift\nlet a = 1\nlet b = 2\n```\nafter\ntext"
+        #expect(TextWrapConverter.unwrap(text) == "Intro\n```swift\nlet a = 1\nlet b = 2\n```\nafter text")
+    }
+
+    @Test func unwrapClosesFenceOnlyWithMatchingMarker() {
+        let text = "~~~\na\n```\nb\n~~~\nc\nd"
+        #expect(TextWrapConverter.unwrap(text) == "~~~\na\n```\nb\n~~~\nc d")
+    }
+
+    @Test func unwrapKeepsHeadingsOnTheirOwnLines() {
+        let text = "# Title\nbody\ntext\n## Sub\n#hashtag\nmore"
+        #expect(TextWrapConverter.unwrap(text) == "# Title\nbody text\n## Sub\n#hashtag more")
+    }
+
+    @Test func unwrapKeepsSetextUnderlinesAndThematicBreaks() {
+        let text = "Title\n=====\nbody\n---\nend\n* * *"
+        #expect(TextWrapConverter.unwrap(text) == text)
+    }
+
+    @Test func unwrapKeepsTableRows() {
+        let text = "| a | b |\n|---|---|\n| 1 | 2 |"
+        #expect(TextWrapConverter.unwrap(text) == text)
+    }
+
+    @Test func unwrapJoinsBlockQuoteLines() {
+        #expect(TextWrapConverter.unwrap("> quoted\n> text\n>\n> more\nplain") == "> quoted text\n>\n> more\nplain")
+    }
+
+    @Test func unwrapSeparatesParagraphsAtBlankLines() {
+        #expect(TextWrapConverter.unwrap("a\nb\n\nc\nd") == "a b\n\nc d")
+    }
+
     // MARK: - Wrap
 
     @Test func wrapSplitsWindowsLineEndings() {
