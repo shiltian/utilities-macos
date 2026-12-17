@@ -1,7 +1,10 @@
 import Foundation
 internal import Markdown
+internal import cmark_gfm
+internal import cmark_gfm_extensions
 
-/// Converts Markdown to HTML using Apple's swift-markdown
+/// Converts Markdown to HTML: GitHub Flavored Markdown through cmark-gfm, and an inline-styled
+/// variant for Outlook through Apple's swift-markdown
 public enum MarkdownConverter {
 
     /// GitHub Markdown CSS styling (no explicit backgrounds for dark/light compatibility)
@@ -144,13 +147,21 @@ public enum MarkdownConverter {
         box-sizing: content-box;
     }
 
-    .task-list-item {
+    li:has(> input[type="checkbox"]:first-child) {
         list-style-type: none;
-        margin-left: -1.5em;
     }
 
-    .task-list-item input[type="checkbox"] {
-        margin-right: 0.5em;
+    li > input[type="checkbox"]:first-child {
+        margin: 0 0.2em 0.25em -1.4em;
+        vertical-align: middle;
+    }
+
+    .footnotes {
+        font-size: 85%;
+        opacity: 0.8;
+        border-top: 1px solid rgba(128, 128, 128, 0.3);
+        margin-top: 24px;
+        padding-top: 16px;
     }
 
     del {
@@ -160,9 +171,29 @@ public enum MarkdownConverter {
 
     /// Convert markdown to HTML (body content only)
     public static func toHTML(_ markdown: String) -> String {
-        let document = Document(parsing: markdown)
-        var htmlVisitor = HTMLVisitor()
-        return htmlVisitor.visitDocument(document)
+        cmark_gfm_core_extensions_ensure_registered()
+        // Raw HTML is rendered; the tagfilter extension escapes <script>, <iframe>, and similar tags,
+        // as GitHub does. Smart punctuation matches the Outlook output, which swift-markdown parses
+        // with smart punctuation on.
+        let options = CMARK_OPT_UNSAFE | CMARK_OPT_SMART | CMARK_OPT_FOOTNOTES | CMARK_OPT_TABLE_PREFER_STYLE_ATTRIBUTES
+
+        guard let parser = cmark_parser_new(options) else { return "" }
+        defer { cmark_parser_free(parser) }
+        for name in ["table", "strikethrough", "tasklist", "autolink", "tagfilter"] {
+            if let syntaxExtension = cmark_find_syntax_extension(name) {
+                cmark_parser_attach_syntax_extension(parser, syntaxExtension)
+            }
+        }
+
+        cmark_parser_feed(parser, markdown, markdown.utf8.count)
+        guard let document = cmark_parser_finish(parser) else { return "" }
+        defer { cmark_node_free(document) }
+
+        guard let html = cmark_render_html(document, options, cmark_parser_get_syntax_extensions(parser)) else {
+            return ""
+        }
+        defer { free(html) }
+        return String(cString: html)
     }
 
     /// Convert markdown to HTML with embedded CSS
@@ -212,197 +243,6 @@ public enum MarkdownConverter {
         </body>
         </html>
         """
-    }
-}
-
-// MARK: - HTML Visitor
-
-/// Walks the Markdown AST and generates HTML
-private struct HTMLVisitor: MarkupVisitor {
-    typealias Result = String
-
-    // MARK: - Document
-
-    mutating func defaultVisit(_ markup: any Markup) -> String {
-        var result = ""
-        for child in markup.children {
-            result += visit(child)
-        }
-        return result
-    }
-
-    mutating func visitDocument(_ document: Document) -> String {
-        defaultVisit(document)
-    }
-
-    // MARK: - Block Elements
-
-    mutating func visitParagraph(_ paragraph: Paragraph) -> String {
-        "<p>\(defaultVisit(paragraph))</p>\n"
-    }
-
-    mutating func visitHeading(_ heading: Heading) -> String {
-        let level = heading.level
-        return "<h\(level)>\(defaultVisit(heading))</h\(level)>\n"
-    }
-
-    mutating func visitBlockQuote(_ blockQuote: BlockQuote) -> String {
-        "<blockquote>\n\(defaultVisit(blockQuote))</blockquote>\n"
-    }
-
-    mutating func visitCodeBlock(_ codeBlock: CodeBlock) -> String {
-        let escaped = escapeHTML(codeBlock.code)
-        if let language = codeBlock.language, !language.isEmpty {
-            return "<pre><code class=\"language-\(language)\">\(escaped)</code></pre>\n"
-        }
-        return "<pre><code>\(escaped)</code></pre>\n"
-    }
-
-    mutating func visitThematicBreak(_ thematicBreak: ThematicBreak) -> String {
-        "<hr>\n"
-    }
-
-    mutating func visitHTMLBlock(_ html: HTMLBlock) -> String {
-        html.rawHTML
-    }
-
-    // MARK: - List Elements
-
-    mutating func visitUnorderedList(_ unorderedList: UnorderedList) -> String {
-        "<ul>\n\(defaultVisit(unorderedList))</ul>\n"
-    }
-
-    mutating func visitOrderedList(_ orderedList: OrderedList) -> String {
-        let start = orderedList.startIndex
-        if start == 1 {
-            return "<ol>\n\(defaultVisit(orderedList))</ol>\n"
-        }
-        return "<ol start=\"\(start)\">\n\(defaultVisit(orderedList))</ol>\n"
-    }
-
-    mutating func visitListItem(_ listItem: ListItem) -> String {
-        if let checkbox = listItem.checkbox {
-            let checked = checkbox == .checked ? " checked" : ""
-            return "<li class=\"task-list-item\"><input type=\"checkbox\" disabled\(checked)>\(defaultVisit(listItem))</li>\n"
-        }
-        return "<li>\(defaultVisit(listItem))</li>\n"
-    }
-
-    // MARK: - Table Elements
-
-    mutating func visitTable(_ table: Table) -> String {
-        "<table>\n\(defaultVisit(table))</table>\n"
-    }
-
-    mutating func visitTableHead(_ tableHead: Table.Head) -> String {
-        "<thead>\n<tr>\n\(defaultVisit(tableHead))</tr>\n</thead>\n"
-    }
-
-    mutating func visitTableBody(_ tableBody: Table.Body) -> String {
-        if tableBody.childCount == 0 {
-            return ""
-        }
-        return "<tbody>\n\(defaultVisit(tableBody))</tbody>\n"
-    }
-
-    mutating func visitTableRow(_ tableRow: Table.Row) -> String {
-        "<tr>\n\(defaultVisit(tableRow))</tr>\n"
-    }
-
-    mutating func visitTableCell(_ tableCell: Table.Cell) -> String {
-        let tag = tableCell.parent is Table.Head ? "th" : "td"
-
-        // Find column index by position in parent
-        var columnIndex = 0
-        if let parent = tableCell.parent {
-            for (index, child) in parent.children.enumerated() {
-                if child.range?.lowerBound == tableCell.range?.lowerBound {
-                    columnIndex = index
-                    break
-                }
-            }
-        }
-
-        // Get alignment from table
-        var alignment = ""
-        if let table = tableCell.parent?.parent as? Table,
-           columnIndex < table.columnAlignments.count,
-           let columnAlignment = table.columnAlignments[columnIndex] {
-            switch columnAlignment {
-            case .left:
-                alignment = " style=\"text-align: left;\""
-            case .center:
-                alignment = " style=\"text-align: center;\""
-            case .right:
-                alignment = " style=\"text-align: right;\""
-            }
-        }
-
-        return "<\(tag)\(alignment)>\(defaultVisit(tableCell))</\(tag)>\n"
-    }
-
-    // MARK: - Inline Elements
-
-    mutating func visitText(_ text: Text) -> String {
-        escapeHTML(text.string)
-    }
-
-    mutating func visitEmphasis(_ emphasis: Emphasis) -> String {
-        "<em>\(defaultVisit(emphasis))</em>"
-    }
-
-    mutating func visitStrong(_ strong: Strong) -> String {
-        "<strong>\(defaultVisit(strong))</strong>"
-    }
-
-    mutating func visitStrikethrough(_ strikethrough: Strikethrough) -> String {
-        "<del>\(defaultVisit(strikethrough))</del>"
-    }
-
-    mutating func visitInlineCode(_ inlineCode: InlineCode) -> String {
-        "<code>\(escapeHTML(inlineCode.code))</code>"
-    }
-
-    mutating func visitLink(_ link: Link) -> String {
-        let title = link.title.map { " title=\"\(escapeHTML($0))\"" } ?? ""
-        return "<a href=\"\(escapeHTML(link.destination ?? ""))\"\(title)>\(defaultVisit(link))</a>"
-    }
-
-    mutating func visitImage(_ image: Image) -> String {
-        let alt = escapeHTML(image.plainText)
-        let src = escapeHTML(image.source ?? "")
-        let title = image.title.map { " title=\"\(escapeHTML($0))\"" } ?? ""
-        return "<img src=\"\(src)\" alt=\"\(alt)\"\(title)>"
-    }
-
-    mutating func visitSoftBreak(_ softBreak: SoftBreak) -> String {
-        "\n"
-    }
-
-    mutating func visitLineBreak(_ lineBreak: LineBreak) -> String {
-        "<br>\n"
-    }
-
-    mutating func visitInlineHTML(_ html: InlineHTML) -> String {
-        html.rawHTML
-    }
-
-    mutating func visitSymbolLink(_ symbolLink: SymbolLink) -> String {
-        if let destination = symbolLink.destination {
-            return "<code>\(escapeHTML(destination))</code>"
-        }
-        return ""
-    }
-
-    // MARK: - Helpers
-
-    private func escapeHTML(_ string: String) -> String {
-        string
-            .replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
-            .replacingOccurrences(of: "\"", with: "&quot;")
-            .replacingOccurrences(of: "'", with: "&#39;")
     }
 }
 
