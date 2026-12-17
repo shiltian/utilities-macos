@@ -10,8 +10,8 @@ Convert Markdown to HTML with real-time preview. Supports multiple output format
 
 ## Requirements
 
-- macOS 14.0 (Sonoma) or later
-- Xcode 15.0 or later (for building from source)
+- macOS 26 or later
+- Xcode 26 or later to build from source
 
 ## Installation
 
