@@ -12,7 +12,7 @@ enum LLVMEncodingTool: TextTransformTool {
         title: "LLVM MC and SP3 Converter",
         systemImage: "arrow.left.arrow.right",
         keywords: ["amdgpu", "encoding", "llvm-mc", "sp3", "hex", "bytes", "dwords"],
-        isExperimental: true
+        isHiddenByDefault: true
     )
 
     static let defaultOptions = Direction.llvmMcToSp3

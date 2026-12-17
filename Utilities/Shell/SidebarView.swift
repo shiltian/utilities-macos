@@ -41,8 +41,7 @@ struct SidebarView: View {
     }
 
     private var visibleTools: [ToolDescriptor] {
-        ToolRegistry.descriptors(includingExperimental: settings.enableExperimentalFeatures)
-            .filter { $0.matches(searchText) }
+        settings.visibleTools.filter { $0.matches(searchText) }
     }
 
     /// Ignores deselection, such as a click below the last row, so a tool always stays selected

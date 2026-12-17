@@ -5,43 +5,70 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            GeneralSettingsTab(settings: settings)
+            ToolsSettingsTab(settings: settings)
                 .tabItem {
-                    Label("General", systemImage: "gear")
+                    Label("Tools", systemImage: "wrench.and.screwdriver")
                 }
         }
-        .frame(width: 450, height: 200)
+        .frame(width: 450)
     }
 }
 
-// MARK: - General Settings Tab
+// MARK: - Tools Settings Tab
 
-struct GeneralSettingsTab: View {
+/// Shows, hides, and reorders the tools in the sidebar
+struct ToolsSettingsTab: View {
     @Bindable var settings: AppSettings
 
+    private var tools: [ToolDescriptor] {
+        settings.toolLayout.arranged(ToolRegistry.descriptors)
+    }
+
     var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: $settings.enableExperimentalFeatures) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Enable Experimental Features")
-                            .font(.body)
-                        Text("Show AMDGPU tools like LLVM MC and SP3 Converter")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            List {
+                ForEach(tools) { tool in
+                    Toggle(isOn: isShown(tool)) {
+                        Label {
+                            Text(tool.title)
+                        } icon: {
+                            Image(systemName: tool.systemImage)
+                                .frame(width: 20)
+                        }
                     }
+                    // Keep at least one tool in the sidebar.
+                    .disabled(settings.visibleTools.map(\.id) == [tool.id])
                 }
-            } header: {
-                Label("Experimental", systemImage: "flask")
-                    .font(.headline)
+                .onMove { source, destination in
+                    settings.toolLayout.move(fromOffsets: source, toOffset: destination, in: ToolRegistry.descriptors)
+                }
+            }
+            .listStyle(.bordered)
+            .frame(height: 180)
+
+            HStack(alignment: .firstTextBaseline) {
+                Text("Drag tools to change their order in the sidebar.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Restore Defaults") {
+                    settings.toolLayout = ToolLayout()
+                }
+                .disabled(settings.toolLayout == ToolLayout())
             }
         }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
+        .padding(20)
+    }
+
+    private func isShown(_ tool: ToolDescriptor) -> Binding<Bool> {
+        Binding {
+            settings.toolLayout.isVisible(tool)
+        } set: { isShown in
+            settings.toolLayout.visibility[tool.id] = isShown
+        }
     }
 }
 
 #Preview {
     SettingsView()
 }
-

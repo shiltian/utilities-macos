@@ -7,8 +7,7 @@ struct ToolDetailView: View {
     private var settings: AppSettings { AppSettings.shared }
 
     var body: some View {
-        if let tool = ToolRegistry.tool(withID: toolID),
-           settings.enableExperimentalFeatures || !tool.descriptor.isExperimental {
+        if let tool = ToolRegistry.tool(withID: toolID), settings.toolLayout.isVisible(tool.descriptor) {
             content(for: tool)
         } else {
             ContentUnavailableView(

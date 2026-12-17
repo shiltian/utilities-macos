@@ -8,8 +8,8 @@ struct ToolDescriptor: Identifiable, Sendable {
     let systemImage: String
     /// Search terms besides the title
     var keywords: [String] = []
-    /// Whether the tool is hidden unless experimental features are turned on in Settings
-    var isExperimental = false
+    /// Whether the tool starts out hidden, for tools few people need. Settings can show it.
+    var isHiddenByDefault = false
 
     /// Whether the title or a keyword contains `query`, ignoring case
     func matches(_ query: String) -> Bool {

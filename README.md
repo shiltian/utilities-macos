@@ -9,7 +9,9 @@ A native macOS app for small developer tools, built with SwiftUI.
 - **Markdown Preview**: renders GitHub Flavored Markdown as a live preview, raw HTML, or HTML with CSS, and copies rich text that pastes cleanly into Outlook. The preview doesn't run scripts or load remote images; Open in Browser shows the page in full.
 - **Text Wrap / Unwrap**: wraps text to a column width, or joins hard-wrapped paragraphs back into single lines while keeping lists, headings, tables, quotes, and code blocks intact.
 - **Normalize Text**: replaces smart quotes, dashes, ellipses, and special spaces with ASCII, and removes invisible characters.
-- **LLVM MC and SP3 Converter** (experimental): converts AMDGPU instruction encodings between LLVM MC byte lists and SP3 dwords. Turn it on with Enable Experimental Features in Settings.
+- **LLVM MC and SP3 Converter**: converts AMDGPU instruction encodings between LLVM MC byte lists and SP3 dwords. It's hidden at first; show it in Settings.
+
+Settings shows, hides, and reorders the tools in the sidebar.
 
 ## Requirements
 
@@ -78,7 +80,7 @@ enum Base64EncodeTool: TextTransformTool {
 
 A thrown error's description appears in place of the output. A tool with settings declares an `Options` type and an `optionsView`, like `TextWrapTool` and `LLVMEncodingTool`. A tool that needs its own layout conforms to `Tool` and supplies a model and view, like `MarkdownPreviewTool`.
 
-Don't change a tool's `id` once it's released, because windows remember the selected tool by its ID. Conversion logic that doesn't need AppKit belongs in `UtilitiesCore`, with tests.
+Don't change a tool's `id` once it's released, because windows and settings refer to tools by ID. A tool that few people need can set `isHiddenByDefault` in its descriptor. Conversion logic that doesn't need AppKit belongs in `UtilitiesCore`, with tests.
 
 ⌘U runs both test bundles. From the command line, `xcodebuild` runs everything and `swift test` runs only the core package, which is faster:
 
