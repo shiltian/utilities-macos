@@ -93,6 +93,20 @@ CI runs the same tests and a Release build for every push to `main` and every pu
 
 Dependency versions are pinned in `Utilities.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, and CI builds only those versions. To update them, choose File > Packages > Update to Latest Package Versions in Xcode, then commit the changed file.
 
+## Releasing
+
+`scripts/release.sh` builds the app for Apple silicon and Intel, signs it with your Developer ID, has Apple notarize it, and zips it for the Releases page. Before the first release:
+
+1. Set `DEVELOPMENT_TEAM` in `Configs/Signing.local.xcconfig`, as in [Build from Source](#build-from-source).
+2. Install a Developer ID Application certificate for that team, in Xcode > Settings > Accounts > Manage Certificates.
+3. Save your notarization credentials in the keychain, with an app-specific password from [account.apple.com](https://account.apple.com):
+
+   ```bash
+   xcrun notarytool store-credentials Utilities --apple-id <Apple ID> --team-id <team ID>
+   ```
+
+For each release, raise the Version and Build in the Utilities target's General settings, commit, and run the script. It writes `build/release/<version>/Utilities-<version>.zip` and prints the zip's SHA-256. Keep the `Utilities.xcarchive` next to it, because it has the debug symbols for crash reports from that version. `--skip-notarization` tries the build and signing without notarizing, but Gatekeeper blocks that build on other Macs.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
