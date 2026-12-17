@@ -1,5 +1,4 @@
 import SwiftUI
-import WebKit
 
 struct MarkdownPreviewView: View {
     @Bindable var model: MarkdownPreviewModel
@@ -60,40 +59,12 @@ struct MarkdownPreviewView: View {
 
     @ViewBuilder
     private var output: some View {
-        let html = model.renderedHTML ?? ""
         switch model.outputMode {
         case .preview, .outlookPreview:
-            HTMLPreview(html: html)
+            HTMLPreview(html: model.renderedHTML)
         case .html, .htmlCSS:
-            CodeEditor(text: .constant(html), isEditable: false)
+            CodeEditor(text: .constant(model.renderedHTML ?? ""), isEditable: false)
         }
-    }
-}
-
-// MARK: - HTML Preview
-
-/// Shows an HTML document over the pane's background
-struct HTMLPreview: NSViewRepresentable {
-    let html: String
-
-    func makeNSView(context: Context) -> WKWebView {
-        let webView = WKWebView()
-        webView.setValue(false, forKey: "drawsBackground")
-        return webView
-    }
-
-    func updateNSView(_ webView: WKWebView, context: Context) {
-        guard html != context.coordinator.loadedHTML else { return }
-        context.coordinator.loadedHTML = html
-        webView.loadHTMLString(html, baseURL: nil)
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
-
-    final class Coordinator {
-        var loadedHTML: String?
     }
 }
 

@@ -6,7 +6,7 @@ A native macOS app for small developer tools, built with SwiftUI.
 
 ## Tools
 
-- **Markdown Preview**: renders GitHub Flavored Markdown as a live preview, raw HTML, or HTML with CSS, and copies rich text that pastes cleanly into Outlook.
+- **Markdown Preview**: renders GitHub Flavored Markdown as a live preview, raw HTML, or HTML with CSS, and copies rich text that pastes cleanly into Outlook. The preview doesn't run scripts or load remote images; Open in Browser shows the page in full.
 - **Text Wrap / Unwrap**: wraps text to a column width, or joins hard-wrapped paragraphs back into single lines while keeping lists, headings, tables, quotes, and code blocks intact.
 - **Normalize Text**: replaces smart quotes, dashes, ellipses, and special spaces with ASCII, and removes invisible characters.
 - **LLVM MC and SP3 Converter** (experimental): converts AMDGPU instruction encodings between LLVM MC byte lists and SP3 dwords. Turn it on with Enable Experimental Features in Settings.
