@@ -57,9 +57,9 @@ struct MonospacedTextEditor: NSViewRepresentable {
 
         // Only update if text differs (avoid cursor jump)
         if textView.string != text {
-            let selectedRanges = textView.selectedRanges
-            textView.string = text
-            textView.selectedRanges = selectedRanges
+            context.coordinator.isUpdatingFromModel = true
+            textView.replaceAllText(with: text)
+            context.coordinator.isUpdatingFromModel = false
         }
 
         // Update placeholder if changed
@@ -78,13 +78,14 @@ struct MonospacedTextEditor: NSViewRepresentable {
 
     class Coordinator: NSObject, NSTextViewDelegate {
         var text: Binding<String>
+        var isUpdatingFromModel = false
 
         init(text: Binding<String>) {
             self.text = text
         }
 
         func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
+            guard !isUpdatingFromModel, let textView = notification.object as? NSTextView else { return }
             text.wrappedValue = textView.string
         }
     }
