@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      # Pinned so that runner image updates don't change the toolchain.
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Test
+        run: >-
+          xcodebuild test
+          -project Utilities.xcodeproj
+          -scheme Utilities
+          -destination 'platform=macOS,arch=arm64'
+          -disableAutomaticPackageResolution
+          -resultBundlePath TestResults.xcresult
+
+      - name: Build for release
+        run: >-
+          xcodebuild build
+          -project Utilities.xcodeproj
+          -scheme Utilities
+          -configuration Release
+          -destination 'platform=macOS,arch=arm64'
+          -disableAutomaticPackageResolution
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults
+          path: TestResults.xcresult
