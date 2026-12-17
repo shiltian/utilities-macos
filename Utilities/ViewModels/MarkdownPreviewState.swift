@@ -13,6 +13,13 @@ enum MarkdownOutputMode: String, CaseIterable {
 /// State for the Markdown Preview tool
 @Observable
 final class MarkdownPreviewState {
+    /// The pasteboard flavors written by Copy for Outlook
+    struct OutlookClipboardContent {
+        let html: String
+        let rtf: Data?
+        let plainText: String
+    }
+
     // MARK: - Properties
     var inputText: String = ""
     var outputMode: MarkdownOutputMode = .preview
@@ -93,12 +100,6 @@ final class MarkdownPreviewState {
     var outlookPreviewHTML: String {
         MarkdownConverter.toOutlookPreviewHTML(inputText)
     }
-
-    /// HTML body content with inline styles for Outlook (for clipboard)
-    var outlookHTML: String {
-        MarkdownConverter.toOutlookHTML(inputText)
-    }
-
     // MARK: - Actions
 
     /// Load sample markdown
@@ -139,54 +140,47 @@ final class MarkdownPreviewState {
 
     /// Copy Outlook-formatted HTML as rich text to clipboard
     func copyForOutlook() {
-        let html = outlookHTML
+        let content = Self.outlookClipboardContent(for: inputText)
 
-        // Wrap in basic HTML structure for proper parsing
-        let fullHTML = """
-        <!DOCTYPE html>
-        <html>
-        <head><meta charset="UTF-8"></head>
-        <body>\(html)</body>
-        </html>
-        """
+        let item = NSPasteboardItem()
+        item.setString(content.html, forType: .html)
+        if let rtf = content.rtf {
+            item.setData(rtf, forType: .rtf)
+        }
+        item.setString(content.plainText, forType: .string)
 
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-
-        let item = NSPasteboardItem()
-
-        // Set HTML format
-        item.setString(fullHTML, forType: .html)
-
-        // Try to create RTF from HTML for broader compatibility
-        if let htmlData = fullHTML.data(using: .utf8),
-           let attrString = try? NSAttributedString(
-               data: htmlData,
-               options: [
-                   .documentType: NSAttributedString.DocumentType.html,
-                   .characterEncoding: String.Encoding.utf8.rawValue
-               ],
-               documentAttributes: nil
-           ),
-           let rtfData = try? attrString.data(
-               from: NSRange(location: 0, length: attrString.length),
-               documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]
-           ) {
-            item.setData(rtfData, forType: .rtf)
-        }
-
-        // Set plain text fallback (strip HTML tags)
-        let plainText = html.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "&amp;", with: "&")
-            .replacingOccurrences(of: "&lt;", with: "<")
-            .replacingOccurrences(of: "&gt;", with: ">")
-            .replacingOccurrences(of: "&quot;", with: "\"")
-            .replacingOccurrences(of: "&#39;", with: "'")
-            .replacingOccurrences(of: "\n\n+", with: "\n", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        item.setString(plainText, forType: .string)
-
         pasteboard.writeObjects([item])
+    }
+
+    /// Builds the HTML, RTF, and plain-text flavors of the Outlook-styled markdown
+    static func outlookClipboardContent(for markdown: String) -> OutlookClipboardContent {
+        let html = """
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"></head>
+        <body>\(MarkdownConverter.toOutlookHTML(markdown))</body>
+        </html>
+        """
+
+        let attributed = try? NSAttributedString(
+            data: Data(html.utf8),
+            options: [
+                .documentType: NSAttributedString.DocumentType.html,
+                .characterEncoding: String.Encoding.utf8.rawValue
+            ],
+            documentAttributes: nil
+        )
+        let rtf = attributed.flatMap {
+            try? $0.data(
+                from: NSRange(location: 0, length: $0.length),
+                documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]
+            )
+        }
+        let plainText = (attributed?.string ?? markdown).trimmingCharacters(in: .newlines)
+
+        return OutlookClipboardContent(html: html, rtf: rtf, plainText: plainText)
     }
 
     /// Open in browser
