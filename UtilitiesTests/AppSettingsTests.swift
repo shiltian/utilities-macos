@@ -17,6 +17,14 @@ final class AppSettingsTests {
 
     private var llvmToolID: String { LLVMEncodingTool.descriptor.id }
 
+    @Test func remembersInputUnlessTurnedOff() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.remembersInput)
+
+        settings.remembersInput = false
+        #expect(!AppSettings(defaults: defaults).remembersInput)
+    }
+
     @Test func hidesRarelyNeededToolsAtFirst() {
         let settings = AppSettings(defaults: defaults)
         #expect(settings.visibleTools.map(\.id) == ["markdown-preview", "text-wrap", "normalize-text"])

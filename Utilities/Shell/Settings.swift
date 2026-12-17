@@ -8,12 +8,20 @@ final class AppSettings {
     static let shared = AppSettings(defaults: .standard)
 
     private enum Keys {
+        static let remembersInput = "remembersInput"
         static let toolLayout = "toolLayout"
         /// Replaced by `toolLayout`; true showed the tools that are hidden by default
         static let enableExperimentalFeatures = "enableExperimentalFeatures"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+
+    // MARK: - Input
+
+    /// Whether tools keep their input and options after the app quits
+    var remembersInput: Bool {
+        didSet { defaults.set(remembersInput, forKey: Keys.remembersInput) }
+    }
 
     // MARK: - Tools
 
@@ -29,6 +37,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        remembersInput = defaults.object(forKey: Keys.remembersInput) as? Bool ?? true
         toolLayout = defaults.data(forKey: Keys.toolLayout)
             .flatMap { try? JSONDecoder().decode(ToolLayout.self, from: $0) } ?? ToolLayout()
 

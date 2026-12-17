@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Utilities
 
@@ -51,6 +52,34 @@ struct TextTransformModelTests {
         #expect(model.input == "0x65fffeff 0x0000fe0b")
         await model.pendingConversion?.value
         #expect(model.output == "0xff,0xfe,0xff,0x65,0x0b,0xfe,0x00,0x00")
+    }
+
+    @Test func restoresInputAndOptions() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let savedState = SavedToolState(directory: directory)
+        let model = TextTransformModel<TextWrapTool>(debounce: .zero, savedState: savedState)
+        model.options.mode = .unwrap
+        model.input = "one\ntwo"
+        savedState.writePendingChanges()
+
+        let restored = TextTransformModel<TextWrapTool>(debounce: .zero, savedState: SavedToolState(directory: directory))
+        #expect(restored.input == "one\ntwo")
+        #expect(restored.options.mode == .unwrap)
+        await restored.pendingConversion?.value
+        #expect(restored.output == "one two")
+    }
+
+    @Test func restoresInputWhenTheSavedOptionsNoLongerDecode() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(#"{"input": "kept", "options": {"removedOption": 1}}"#.utf8)
+            .write(to: directory.appending(path: "\(TextWrapTool.descriptor.id).json"))
+
+        let restored = TextTransformModel<TextWrapTool>(debounce: .zero, savedState: SavedToolState(directory: directory))
+        #expect(restored.input == "kept")
+        #expect(restored.options == TextWrapTool.defaultOptions)
     }
 
     @Test func buttonsDontWaitForTypingToPause() async {

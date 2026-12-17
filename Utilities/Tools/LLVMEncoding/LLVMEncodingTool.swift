@@ -3,7 +3,7 @@ import UtilitiesCore
 
 /// Converts AMDGPU instruction encodings between LLVM MC byte lists and SP3 dwords
 enum LLVMEncodingTool: TextTransformTool {
-    enum Direction: Hashable, Sendable {
+    enum Direction: Hashable, Sendable, Codable {
         case llvmMcToSp3, sp3ToLlvmMc
     }
 

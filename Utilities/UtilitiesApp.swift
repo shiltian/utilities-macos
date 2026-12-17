@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct UtilitiesApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
@@ -35,5 +36,12 @@ struct UtilitiesApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+    }
+}
+
+/// Handles the app events that SwiftUI doesn't offer
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillTerminate(_ notification: Notification) {
+        SavedToolState.shared.writePendingChanges()
     }
 }

@@ -11,7 +11,7 @@ A native macOS app for small developer tools, built with SwiftUI.
 - **Normalize Text**: replaces smart quotes, dashes, ellipses, and special spaces with ASCII, and removes invisible characters.
 - **LLVM MC and SP3 Converter**: converts AMDGPU instruction encodings between LLVM MC byte lists and SP3 dwords. It's hidden at first; show it in Settings.
 
-Switch tools in the sidebar or from the Tools menu, where ⌘1 to ⌘9 open the first nine. Settings shows, hides, and reorders tools.
+Switch tools in the sidebar or from the Tools menu, where ⌘1 to ⌘9 open the first nine. Settings shows, hides, and reorders tools. Each tool keeps its input and options after Utilities quits, unless you turn that off in Settings.
 
 ## Requirements
 
@@ -78,9 +78,9 @@ enum Base64EncodeTool: TextTransformTool {
 }
 ```
 
-A thrown error's description appears in place of the output. A tool with settings declares an `Options` type and an `optionsView`, like `TextWrapTool` and `LLVMEncodingTool`. A tool that needs its own layout conforms to `Tool` and supplies a model and view, like `MarkdownPreviewTool`.
+A thrown error's description appears in place of the output. A tool with settings declares a `Codable` `Options` type, which is saved with the input, and an `optionsView`, like `TextWrapTool` and `LLVMEncodingTool`. A tool that needs its own layout conforms to `Tool` and supplies a model and view, like `MarkdownPreviewTool`.
 
-Don't change a tool's `id` once it's released, because windows and settings refer to tools by ID. A tool that few people need can set `isHiddenByDefault` in its descriptor. Conversion logic that doesn't need AppKit belongs in `UtilitiesCore`, with tests.
+Don't change a tool's `id` once it's released, because windows, settings, and saved input refer to tools by ID. A tool that few people need can set `isHiddenByDefault` in its descriptor. Conversion logic that doesn't need AppKit belongs in `UtilitiesCore`, with tests.
 
 ⌘U runs both test bundles. From the command line, `xcodebuild` runs everything and `swift test` runs only the core package, which is faster:
 

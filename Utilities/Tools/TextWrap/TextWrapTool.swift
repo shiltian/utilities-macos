@@ -3,8 +3,8 @@ import UtilitiesCore
 
 /// Wraps long lines at a line width, or joins hard-wrapped lines back into paragraphs
 enum TextWrapTool: TextTransformTool {
-    struct Options: Hashable, Sendable {
-        enum Mode: Hashable, Sendable {
+    struct Options: Hashable, Sendable, Codable {
+        enum Mode: Hashable, Sendable, Codable {
             case wrap, unwrap
         }
 

@@ -4,7 +4,7 @@ import os
 import UtilitiesCore
 
 /// What the Markdown Preview tool shows in its output pane
-enum MarkdownOutputMode: String, CaseIterable {
+enum MarkdownOutputMode: String, CaseIterable, Codable {
     case preview = "Preview"
     case outlookPreview = "Outlook Preview"
     case html = "HTML"
@@ -38,11 +38,17 @@ final class MarkdownPreviewModel {
     }
 
     var input = "" {
-        didSet { render(after: debounce) }
+        didSet {
+            render(after: debounce)
+            save()
+        }
     }
 
     var outputMode = MarkdownOutputMode.preview {
-        didSet { render(after: .zero) }
+        didSet {
+            render(after: .zero)
+            save()
+        }
     }
 
     /// The input rendered for `outputMode`, or nil until a newly selected mode finishes rendering
@@ -56,9 +62,17 @@ final class MarkdownPreviewModel {
     @ObservationIgnored private(set) var pendingRender: Task<Void, Never>?
 
     private let debounce: Duration
+    @ObservationIgnored private let savedState: SavedToolState?
 
-    init(debounce: Duration = LiveConversion.debounce) {
+    /// Creates a model that starts with the input and output mode in `savedState`, and saves
+    /// them there as they change
+    init(debounce: Duration = LiveConversion.debounce, savedState: SavedToolState? = nil) {
         self.debounce = debounce
+        self.savedState = savedState
+        if let saved = savedState?.load(SavedInput.self, for: MarkdownPreviewTool.descriptor.id) {
+            input = saved.input
+            outputMode = saved.outputMode ?? .preview
+        }
         render(after: .zero)
     }
 
@@ -142,6 +156,31 @@ final class MarkdownPreviewModel {
         let plainText = (attributed?.string ?? markdown).trimmingCharacters(in: .newlines)
 
         return OutlookClipboardContent(html: html, rtf: rtf, plainText: plainText)
+    }
+
+    // MARK: - Saving
+
+    /// What `SavedToolState` keeps for the tool
+    private struct SavedInput: Codable {
+        var input: String
+        /// Nil when the saved mode no longer decodes, as after an update renames it, so the input
+        /// still comes back
+        var outputMode: MarkdownOutputMode?
+
+        init(input: String, outputMode: MarkdownOutputMode) {
+            self.input = input
+            self.outputMode = outputMode
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            input = try container.decode(String.self, forKey: .input)
+            outputMode = try? container.decode(MarkdownOutputMode.self, forKey: .outputMode)
+        }
+    }
+
+    private func save() {
+        savedState?.save(SavedInput(input: input, outputMode: outputMode), for: MarkdownPreviewTool.descriptor.id)
     }
 
     // MARK: - Rendering

@@ -6,7 +6,8 @@ import SwiftUI
 /// the Paste, Sample, Clear, Copy, and Use as Input buttons, the options bar, and the error
 /// display, and `TextTransformModel` runs the conversion off the main actor.
 protocol TextTransformTool: Tool {
-    associatedtype Options: Hashable & Sendable = NoOptions
+    /// The tool's settings, which are saved with its input
+    associatedtype Options: Hashable & Sendable & Codable = NoOptions
     associatedtype OptionsView: View = EmptyView
 
     static var defaultOptions: Options { get }
@@ -35,11 +36,11 @@ protocol TextTransformTool: Tool {
 }
 
 /// The options of a tool that has none
-struct NoOptions: Hashable, Sendable {}
+struct NoOptions: Hashable, Sendable, Codable {}
 
 extension TextTransformTool {
     @MainActor static func makeModel() -> TextTransformModel<Self> {
-        TextTransformModel()
+        TextTransformModel(savedState: .shared)
     }
 
     @MainActor static func makeView(model: TextTransformModel<Self>) -> TextTransformView<Self> {

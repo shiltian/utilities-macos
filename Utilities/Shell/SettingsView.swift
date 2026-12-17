@@ -5,12 +5,40 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
+            GeneralSettingsTab(settings: settings)
+                .tabItem {
+                    Label("General", systemImage: "gear")
+                }
             ToolsSettingsTab(settings: settings)
                 .tabItem {
                     Label("Tools", systemImage: "wrench.and.screwdriver")
                 }
         }
         .frame(width: 450)
+    }
+}
+
+// MARK: - General Settings Tab
+
+/// Settings that apply to every tool
+struct GeneralSettingsTab: View {
+    @Bindable var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Toggle(isOn: $settings.remembersInput) {
+                Text("Remember input after quitting")
+                Text("Each tool keeps its input and options. Turning this off deletes the saved input.")
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(height: 100)
+        .onChange(of: settings.remembersInput) { _, remembersInput in
+            if !remembersInput {
+                SavedToolState.shared.removeAll()
+            }
+        }
     }
 }
 

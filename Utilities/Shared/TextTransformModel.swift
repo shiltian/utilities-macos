@@ -6,11 +6,17 @@ import Observation
 @Observable
 final class TextTransformModel<Tool: TextTransformTool> {
     var input = "" {
-        didSet { convert(after: debounce) }
+        didSet {
+            convert(after: debounce)
+            save()
+        }
     }
 
     var options = Tool.defaultOptions {
-        didSet { convert(after: .zero) }
+        didSet {
+            convert(after: .zero)
+            save()
+        }
     }
 
     private(set) var output = ""
@@ -22,9 +28,18 @@ final class TextTransformModel<Tool: TextTransformTool> {
     @ObservationIgnored private(set) var pendingConversion: Task<Void, Never>?
 
     private let debounce: Duration
+    @ObservationIgnored private let savedState: SavedToolState?
 
-    init(debounce: Duration = LiveConversion.debounce) {
+    /// Creates a model that starts with the input and options in `savedState`, and saves them
+    /// there as they change
+    init(debounce: Duration = LiveConversion.debounce, savedState: SavedToolState? = nil) {
         self.debounce = debounce
+        self.savedState = savedState
+        if let saved = savedState?.load(SavedInput.self, for: Tool.descriptor.id) {
+            input = saved.input
+            options = saved.options ?? Tool.defaultOptions
+            convert(after: .zero)
+        }
     }
 
     // MARK: - Actions
@@ -55,6 +70,31 @@ final class TextTransformModel<Tool: TextTransformTool> {
         options = Tool.optionsForOutputAsInput(options)
         input = output
         convert(after: .zero)
+    }
+
+    // MARK: - Saving
+
+    /// What `SavedToolState` keeps for the tool
+    private struct SavedInput: Codable {
+        var input: String
+        /// Nil when the saved options no longer decode, as after an update changes them, so
+        /// the input still comes back
+        var options: Tool.Options?
+
+        init(input: String, options: Tool.Options) {
+            self.input = input
+            self.options = options
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            input = try container.decode(String.self, forKey: .input)
+            options = try? container.decode(Tool.Options.self, forKey: .options)
+        }
+    }
+
+    private func save() {
+        savedState?.save(SavedInput(input: input, options: options), for: Tool.descriptor.id)
     }
 
     // MARK: - Conversion

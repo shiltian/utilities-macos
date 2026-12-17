@@ -10,7 +10,7 @@ enum MarkdownPreviewTool: Tool {
     )
 
     static func makeModel() -> MarkdownPreviewModel {
-        MarkdownPreviewModel()
+        MarkdownPreviewModel(savedState: .shared)
     }
 
     static func makeView(model: MarkdownPreviewModel) -> MarkdownPreviewView {
