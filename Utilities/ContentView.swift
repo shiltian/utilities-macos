@@ -1,21 +1,20 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var appState = AppState()
+    @SceneStorage("selectedTool") private var selectedToolID = MarkdownPreviewTool.descriptor.id
+    @State private var models = ToolModelStore()
 
     var body: some View {
         NavigationSplitView {
-            SidebarView()
+            SidebarView(selection: $selectedToolID)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 300)
         } detail: {
-            ToolDetailView()
+            ToolDetailView(toolID: selectedToolID, models: models)
         }
         .navigationSplitViewStyle(.balanced)
-        .environment(appState)
     }
 }
 
 #Preview {
     ContentView()
 }
-

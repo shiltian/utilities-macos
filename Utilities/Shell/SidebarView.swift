@@ -1,28 +1,24 @@
 import SwiftUI
 
 struct SidebarView: View {
-    @Environment(AppState.self) private var appState
+    @Binding var selection: String
+    @State private var searchText = ""
 
-    /// Observe settings to reactively show/hide experimental tools
     private var settings: AppSettings { AppSettings.shared }
 
     var body: some View {
-        @Bindable var state = appState
-
-        // Access settings to establish observation tracking
-        let _ = settings.enableExperimentalFeatures
-
-        List(selection: $state.selectedTool) {
-            ForEach(appState.filteredTools) { tool in
-                NavigationLink(value: tool) {
-                    Label(tool.displayName, systemImage: tool.icon)
+        List(selection: listSelection) {
+            ForEach(visibleTools) { tool in
+                Label {
+                    Text(tool.title)
+                } icon: {
+                    Image(systemName: tool.systemImage)
                 }
-                .tag(tool)
+                .tag(tool.id)
             }
         }
         .listStyle(.sidebar)
-        .searchable(text: $state.searchText, placement: .sidebar, prompt: "Search...")
-        .navigationTitle("Tools")
+        .searchable(text: $searchText, placement: .sidebar, prompt: "Search")
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 Divider()
@@ -44,6 +40,22 @@ struct SidebarView: View {
         }
     }
 
+    private var visibleTools: [ToolDescriptor] {
+        ToolRegistry.descriptors(includingExperimental: settings.enableExperimentalFeatures)
+            .filter { $0.matches(searchText) }
+    }
+
+    /// Ignores deselection, such as a click below the last row, so a tool always stays selected
+    private var listSelection: Binding<String?> {
+        Binding {
+            selection
+        } set: { id in
+            if let id {
+                selection = id
+            }
+        }
+    }
+
     private func sendFeedback() {
         if let url = URL(string: "mailto:utilities-feedback@tianshilei.me?subject=Utilities%20Feedback") {
             NSWorkspace.shared.open(url)
@@ -60,8 +72,6 @@ struct SidebarView: View {
 }
 
 #Preview {
-    SidebarView()
-        .environment(AppState())
+    SidebarView(selection: .constant(MarkdownPreviewTool.descriptor.id))
         .frame(width: 220)
 }
-

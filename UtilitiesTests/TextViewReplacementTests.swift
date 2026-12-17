@@ -53,7 +53,7 @@ struct TextViewReplacementTests {
 
     @Test func undoRestoresTextReplacedByLongerText() {
         type("hello")
-        perform { textView.replaceAllText(with: MarkdownPreviewState.sampleMarkdown) }
+        perform { textView.replaceAllText(with: MarkdownPreviewTool.sample) }
 
         undoManager.undo()
         #expect(textView.string == "hello")
