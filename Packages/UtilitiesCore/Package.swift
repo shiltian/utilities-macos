@@ -19,5 +19,9 @@ let package = Package(
                 .product(name: "Markdown", package: "swift-markdown"),
             ]
         ),
+        .testTarget(
+            name: "UtilitiesCoreTests",
+            dependencies: ["UtilitiesCore"]
+        ),
     ]
 )

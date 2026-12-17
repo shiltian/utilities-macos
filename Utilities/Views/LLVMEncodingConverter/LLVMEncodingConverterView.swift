@@ -4,6 +4,29 @@ struct LLVMEncodingConverterView: View {
     @Bindable var state: LLVMEncodingConverterState
 
     var body: some View {
+        VStack(spacing: 0) {
+            panels
+
+            if let errorMessage = state.errorMessage {
+                Divider()
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .background(.bar)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("LLVM MC and SP3 Converter")
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(width: 400, height: 22, alignment: .center)
+            }
+        }
+    }
+
+    private var panels: some View {
         HStack(spacing: 0) {
             // Left panel - LLVM MC Encoding
             EncodingPanel(
@@ -32,13 +55,6 @@ struct LLVMEncodingConverterView: View {
                 onClear: { state.clearSp3() }
             )
             .frame(minWidth: 300)
-        }
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("LLVM MC and SP3 Converter")
-                    .font(.system(size: 12, weight: .medium))
-                    .frame(width: 400, height: 22, alignment: .center)
-            }
         }
     }
 }

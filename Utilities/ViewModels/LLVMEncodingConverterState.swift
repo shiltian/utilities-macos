@@ -12,16 +12,29 @@ final class LLVMEncodingConverterState {
     /// SP3 encoding input text
     var sp3Text: String = ""
 
+    /// Why the last conversion failed, if it did
+    var errorMessage: String?
+
     // MARK: - Conversion Actions
 
     /// Convert LLVM MC encoding to SP3 encoding
     func convertToSp3() {
-        sp3Text = LLVMEncodingConverter.llvmMcToSp3(llvmMcText)
+        convert { sp3Text = try LLVMEncodingConverter.llvmMcToSp3(llvmMcText) }
     }
 
     /// Convert SP3 encoding to LLVM MC encoding
     func convertToLlvmMc() {
-        llvmMcText = LLVMEncodingConverter.sp3ToLlvmMc(sp3Text)
+        convert { llvmMcText = try LLVMEncodingConverter.sp3ToLlvmMc(sp3Text) }
+    }
+
+    /// Runs a conversion, leaving the output unchanged and recording the error if it fails
+    private func convert(_ conversion: () throws -> Void) {
+        do {
+            try conversion()
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     // MARK: - Clipboard Actions
