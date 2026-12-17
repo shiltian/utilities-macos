@@ -1,8 +1,8 @@
 import Foundation
-import Markdown
+internal import Markdown
 
 /// Converts Markdown to HTML using Apple's swift-markdown
-enum MarkdownConverter {
+public enum MarkdownConverter {
 
     /// GitHub Markdown CSS styling (no explicit backgrounds for dark/light compatibility)
     static let defaultCSS = """
@@ -159,14 +159,14 @@ enum MarkdownConverter {
     """
 
     /// Convert markdown to HTML (body content only)
-    static func toHTML(_ markdown: String) -> String {
+    public static func toHTML(_ markdown: String) -> String {
         let document = Document(parsing: markdown)
         var htmlVisitor = HTMLVisitor()
         return htmlVisitor.visitDocument(document)
     }
 
     /// Convert markdown to HTML with embedded CSS
-    static func toHTMLWithCSS(_ markdown: String) -> String {
+    public static func toHTMLWithCSS(_ markdown: String) -> String {
         let bodyHTML = toHTML(markdown)
         return """
         <!DOCTYPE html>
@@ -185,21 +185,21 @@ enum MarkdownConverter {
     }
 
     /// Convert markdown to a full HTML document for preview
-    static func toPreviewHTML(_ markdown: String) -> String {
+    public static func toPreviewHTML(_ markdown: String) -> String {
         toHTMLWithCSS(markdown)
     }
 
     // MARK: - Outlook-Compatible HTML
 
     /// Convert markdown to HTML with inline styles for Outlook (body content only)
-    static func toOutlookHTML(_ markdown: String) -> String {
+    public static func toOutlookHTML(_ markdown: String) -> String {
         let document = Document(parsing: markdown)
         var outlookVisitor = OutlookHTMLVisitor()
         return outlookVisitor.visitDocument(document)
     }
 
     /// Convert markdown to a full HTML document for Outlook preview
-    static func toOutlookPreviewHTML(_ markdown: String) -> String {
+    public static func toOutlookPreviewHTML(_ markdown: String) -> String {
         let bodyHTML = toOutlookHTML(markdown)
         return """
         <!DOCTYPE html>

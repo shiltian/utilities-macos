@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import AppKit
+import UtilitiesCore
 
 /// State management for the Text Wrap / Unwrap tool
 @Observable

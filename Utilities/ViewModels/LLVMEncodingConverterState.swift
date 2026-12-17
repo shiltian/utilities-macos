@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import AppKit
+import UtilitiesCore
 
 /// State management for the LLVM MC and SP3 Converter
 @Observable

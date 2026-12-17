@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import AppKit
+import UtilitiesCore
 
 @Observable
 final class NormalizeTextState {

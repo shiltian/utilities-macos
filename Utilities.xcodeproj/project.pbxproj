@@ -7,11 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A100000D /* Markdown in Frameworks */ = {isa = PBXBuildFile; productRef = A10000D1 /* Markdown */; };
+		A3000003 /* UtilitiesCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3000002 /* UtilitiesCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A1000020 /* Utilities.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Utilities.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3000004 /* UtilitiesCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = UtilitiesCore; path = Packages/UtilitiesCore; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -27,7 +28,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A100000D /* Markdown in Frameworks */,
+				A3000003 /* UtilitiesCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -37,6 +38,7 @@
 		A1000040 = {
 			isa = PBXGroup;
 			children = (
+				A3000004 /* UtilitiesCore */,
 				A1000041 /* Utilities */,
 				A1000042 /* Products */,
 			);
@@ -70,7 +72,7 @@
 			);
 			name = Utilities;
 			packageProductDependencies = (
-				A10000D1 /* Markdown */,
+				A3000002 /* UtilitiesCore */,
 			);
 			productName = Utilities;
 			productReference = A1000020 /* Utilities.app */;
@@ -100,7 +102,7 @@
 			);
 			mainGroup = A1000040;
 			packageReferences = (
-				A10000D0 /* XCRemoteSwiftPackageReference "swift-markdown" */,
+				A3000001 /* XCLocalSwiftPackageReference "Packages/UtilitiesCore" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000042 /* Products */;
@@ -338,22 +340,17 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		A10000D0 /* XCRemoteSwiftPackageReference "swift-markdown" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/swift-markdown.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.5.0;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		A3000001 /* XCLocalSwiftPackageReference "Packages/UtilitiesCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/UtilitiesCore;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A10000D1 /* Markdown */ = {
+		A3000002 /* UtilitiesCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A10000D0 /* XCRemoteSwiftPackageReference "swift-markdown" */;
-			productName = Markdown;
+			productName = UtilitiesCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

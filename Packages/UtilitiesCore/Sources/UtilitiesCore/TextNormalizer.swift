@@ -1,7 +1,7 @@
 import Foundation
 
 /// Replaces typographic (smart) characters with their plain ASCII equivalents
-enum TextNormalizer {
+public enum TextNormalizer {
 
     private static let replacements: [(String, String)] = [
         ("\u{2018}", "'"),  // left single quote  -> apostrophe
@@ -12,7 +12,7 @@ enum TextNormalizer {
         ("\u{2013}", "-"),  // en dash             -> hyphen
     ]
 
-    static func normalize(_ text: String) -> String {
+    public static func normalize(_ text: String) -> String {
         var result = text
         for (from, to) in replacements {
             result = result.replacingOccurrences(of: from, with: to)

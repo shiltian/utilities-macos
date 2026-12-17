@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import UtilitiesCore
 
 /// Output mode for the markdown preview
 enum MarkdownOutputMode: String, CaseIterable {

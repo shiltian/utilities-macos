@@ -1,12 +1,12 @@
 import Foundation
 
 /// Utility for converting between LLVM MC encoding and SP3 encoding
-enum LLVMEncodingConverter {
+public enum LLVMEncodingConverter {
 
     /// Converts LLVM MC encoding to SP3 encoding
     /// - Parameter input: LLVM MC encoding string, e.g., "0xff,0xfe,0xff,0x65,0x0b,0xfe,0x00,0x00"
     /// - Returns: SP3 encoding string, e.g., "0x65fffeff 0x0000fe0b"
-    static func llvmMcToSp3(_ input: String) -> String {
+    public static func llvmMcToSp3(_ input: String) -> String {
         // Process each line
         input.split(separator: "\n", omittingEmptySubsequences: false)
             .map { convertLineToSp3(String($0)) }
@@ -16,7 +16,7 @@ enum LLVMEncodingConverter {
     /// Converts SP3 encoding to LLVM MC encoding
     /// - Parameter input: SP3 encoding string, e.g., "0x65fffeff 0x0000fe0b"
     /// - Returns: LLVM MC encoding string, e.g., "0xff,0xfe,0xff,0x65,0x0b,0xfe,0x00,0x00"
-    static func sp3ToLlvmMc(_ input: String) -> String {
+    public static func sp3ToLlvmMc(_ input: String) -> String {
         // Process each line
         input.split(separator: "\n", omittingEmptySubsequences: false)
             .map { convertLineToLlvmMc(String($0)) }

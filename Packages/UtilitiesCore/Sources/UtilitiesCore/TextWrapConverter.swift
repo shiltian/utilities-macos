@@ -1,16 +1,16 @@
 import Foundation
 
 /// Utility for wrapping and unwrapping text at a given line width
-enum TextWrapConverter {
+public enum TextWrapConverter {
 
-    static let defaultLineWidth = 80
+    public static let defaultLineWidth = 80
 
     /// Wraps text so that no line exceeds the given width, breaking at word boundaries.
     ///
     /// Blank lines are preserved as paragraph separators. Lines already within the
     /// width limit are left untouched. Leading whitespace (indentation) is preserved
     /// for the first resulting line of each source line.
-    static func wrap(_ text: String, lineWidth: Int) -> String {
+    public static func wrap(_ text: String, lineWidth: Int) -> String {
         let width = max(lineWidth, 1)
         return text
             .split(separator: "\n", omittingEmptySubsequences: false)
@@ -22,7 +22,7 @@ enum TextWrapConverter {
     ///
     /// Paragraphs are delimited by one or more blank lines. Within a paragraph,
     /// hard line breaks are replaced by a single space.
-    static func unwrap(_ text: String) -> String {
+    public static func unwrap(_ text: String) -> String {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         var result: [String] = []
         var paragraph: [String] = []
